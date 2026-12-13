@@ -54,12 +54,16 @@ func combineVRStaminaConsumption(
 	return total, nil
 }
 
+// combineVRSpeedPenalties ne garde que la pénalité la plus contraignante : une
+// manœuvre et un changement de voile simultanés ne durent que le plus long des
+// deux. Règle tirée d'un export SERMAR du 24/11/2026 (virement + voile : 612 s
+// à 70 %, soit le seul changement de voile) ; elle reste à confirmer en jeu.
 func combineVRSpeedPenalties(
 	first polar.ManeuverPenalty,
 	second polar.ManeuverPenalty,
 ) (polar.ManeuverPenalty, error) {
 	return polar.ManeuverPenalty{
-		SpeedRatio: first.SpeedRatio * second.SpeedRatio,
-		Duration:   first.Duration + second.Duration,
+		SpeedRatio: min(first.SpeedRatio, second.SpeedRatio),
+		Duration:   max(first.Duration, second.Duration),
 	}, nil
 }

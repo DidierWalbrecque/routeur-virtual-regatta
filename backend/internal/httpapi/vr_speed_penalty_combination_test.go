@@ -12,7 +12,7 @@ import (
 )
 
 // Ce test chiffre la règle actuelle de cumul des pénalités de vitesse
-// (combineVRSpeedPenalties : ratios multipliés, durées additionnées) avec les
+// (combineVRSpeedPenalties : la pénalité la plus contraignante seule) avec les
 // valeurs réelles de l'Ultim BP XI. Il décrit le comportement actuel sans
 // affirmer que c'est la règle du jeu : les autres cumuls servent seulement de
 // comparaison, et ce test devra être adapté si la règle change.
@@ -104,10 +104,10 @@ func TestVRSimultaneousSpeedPenaltiesCost(t *testing.T) {
 			if err != nil {
 				t.Fatalf("cumul impossible: %v", err)
 			}
-			if combined.Duration != tack.Duration+sail.Duration {
-				t.Errorf("durée cumulée = %v, attendu %v", combined.Duration, tack.Duration+sail.Duration)
+			if want := max(tack.Duration, sail.Duration); combined.Duration != want {
+				t.Errorf("durée cumulée = %v, attendu %v", combined.Duration, want)
 			}
-			if want := float64(tack.SpeedRatio) * float64(sail.SpeedRatio); math.Abs(float64(combined.SpeedRatio)-want) > 1e-9 {
+			if want := min(float64(tack.SpeedRatio), float64(sail.SpeedRatio)); math.Abs(float64(combined.SpeedRatio)-want) > 1e-9 {
 				t.Errorf("ratio cumulé = %v, attendu %v", combined.SpeedRatio, want)
 			}
 
@@ -127,8 +127,8 @@ func TestVRSimultaneousSpeedPenaltiesCost(t *testing.T) {
 				penaltySegment{float64(sail.SpeedRatio), sail.Duration},
 			)
 			overlapped := lostMiles(overlappedSegments(tack, sail)...)
-			if current <= sequential || current <= overlapped {
-				t.Errorf("le cumul actuel (%.3f) devrait coûter plus que à la suite (%.3f) et simultané (%.3f)",
+			if current >= sequential || current >= overlapped {
+				t.Errorf("le cumul actuel (%.3f) devrait coûter moins que à la suite (%.3f) et simultané (%.3f)",
 					current, sequential, overlapped)
 			}
 			t.Logf("virement %v ×%.2f, voile %v ×%.2f, cumul %v ×%.2f",
@@ -155,16 +155,16 @@ func TestVRSimultaneousSpeedPenaltiesReferenceValues(t *testing.T) {
 	if evaluation.SailChangePenalty.Duration != 195*time.Second {
 		t.Errorf("durée du changement de voile = %v, attendu 3m15s", evaluation.SailChangePenalty.Duration)
 	}
-	if combined.Duration != 315*time.Second || math.Abs(float64(combined.SpeedRatio)-0.25) > 1e-9 {
-		t.Errorf("cumul = %v ×%v, attendu 5m15s ×0.25", combined.Duration, combined.SpeedRatio)
+	if combined.Duration != 195*time.Second || math.Abs(float64(combined.SpeedRatio)-0.5) > 1e-9 {
+		t.Errorf("cumul = %v ×%v, attendu 3m15s ×0.5", combined.Duration, combined.SpeedRatio)
 	}
-	if got := lostMiles(penaltySegment{float64(combined.SpeedRatio), combined.Duration}); math.Abs(got-1.3125) > 1e-9 {
-		t.Errorf("milles perdus = %.4f, attendu 1.3125", got)
+	if got := lostMiles(penaltySegment{float64(combined.SpeedRatio), combined.Duration}); math.Abs(got-13.0/24) > 1e-9 {
+		t.Errorf("milles perdus = %.4f, attendu 0.5417", got)
 	}
 }
 
 // Une nouvelle manœuvre qui chevauche le reste d'une ancienne passe par la même
-// règle : le produit des ratios s'étend alors sur toute la durée additionnée.
+// règle : seule la plus contraignante des deux reste.
 func TestVROverlappingSpeedPenaltiesCost(t *testing.T) {
 	_, combine := staminaManeuverRuntime(loadCombinationPolar(t))
 	remaining := polar.ManeuverPenalty{SpeedRatio: 0.5, Duration: time.Minute}
@@ -174,13 +174,13 @@ func TestVROverlappingSpeedPenaltiesCost(t *testing.T) {
 	if err != nil {
 		t.Fatalf("superposition impossible: %v", err)
 	}
-	if combined.Duration != 3*time.Minute || math.Abs(float64(combined.SpeedRatio)-0.25) > 1e-9 {
-		t.Errorf("superposition = %v ×%v, attendu 3m0s ×0.25", combined.Duration, combined.SpeedRatio)
+	if combined.Duration != 2*time.Minute || math.Abs(float64(combined.SpeedRatio)-0.5) > 1e-9 {
+		t.Errorf("superposition = %v ×%v, attendu 2m0s ×0.5", combined.Duration, combined.SpeedRatio)
 	}
 	current := lostMiles(penaltySegment{float64(combined.SpeedRatio), combined.Duration})
 	overlapped := lostMiles(overlappedSegments(remaining, triggered)...)
-	if current <= overlapped {
-		t.Errorf("la superposition actuelle (%.3f) devrait coûter plus que le chevauchement réel (%.3f)", current, overlapped)
+	if current >= overlapped {
+		t.Errorf("la superposition actuelle (%.3f) devrait coûter moins que le chevauchement réel (%.3f)", current, overlapped)
 	}
 	t.Logf("milles perdus à %.0f nd : actuel %.3f | chevauchement réel %.3f",
 		combinationBaseSpeedKnots, current, overlapped)
