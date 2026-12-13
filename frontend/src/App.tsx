@@ -29,6 +29,7 @@ import {
   freeRange,
   isochroneIndexAt,
   legAt,
+  speedAt,
   maneuverMarks,
   positionAt,
   routeRange,
@@ -1106,6 +1107,9 @@ export function App() {
   const timelineRoute = route.length > 0 && !calculating;
   const stepIndex = timelineRoute ? stepIndexAt(route, cursorTime) : -1;
   const timelineBoat = useMemo(() => (timelineRoute ? positionAt(route, cursorTime) : null), [timelineRoute, route, cursorTime]);
+  // Vitesse affichée à côté du point jaune, en mode jeu seulement.
+  const boatSpeed = gameMode ? speedAt(route, stepIndex) : null;
+  const timelineBoatLabel = boatSpeed === null ? "" : `${formatNumber(boatSpeed, 1)} nd`;
   const timelineIsochrone = timelineRoute && result ? isochroneIndexAt(result.isochrones ?? [], cursorTime) : -1;
   const timelineMarks = useMemo(() => (route.length ? maneuverMarks(route, timelineRange) : []), [route, timelineRange]);
   const timelineBands = useMemo(() => (route.length ? windBands(route, timelineRange) : []), [route, timelineRange]);
@@ -1263,6 +1267,7 @@ export function App() {
             windColors={showWind}
             windBarbs={showBarbs}
             timelineBoat={timelineBoat}
+            timelineBoatLabel={timelineBoatLabel}
             timelineIsochrone={timelineIsochrone}
             liveTrack={visibleTrack}
             focusedZoneId={focusedZoneId}
