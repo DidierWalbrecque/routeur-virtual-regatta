@@ -136,15 +136,15 @@ export function MapLegend({ onClose, south, focusBarbs }: Props) {
           <Pin pin={PINS.raceStart} /> Départ de la course
         </li>
         <li>
-          <GateSymbol rounding="clockwise" /> Porte : marque à laisser à tribord, à contourner dans le sens de la flèche
+          <GateSymbol rounding="clockwise" /> Bouée : marque à laisser à tribord, à contourner dans le sens de la flèche
         </li>
         <li>
-          <GateSymbol rounding="counterclockwise" /> Porte : marque à laisser à bâbord
+          <GateSymbol rounding="counterclockwise" /> Bouée : marque à laisser à bâbord
         </li>
         <li>
-          <GateSymbol rounding="free" /> Porte à franchir dans les deux sens
+          <GateSymbol rounding="free" /> Bouée à franchir dans les deux sens
         </li>
-        <li className="map-legend-note">Le numéro au centre donne l'ordre de passage (1 = prochaine porte).</li>
+        <li className="map-legend-note">Seules les bouées du jeu sont dessinées. Le numéro au centre donne leur ordre de passage (1 = prochaine bouée).</li>
         <li>
           <Line color="#f59f00" width={4} /> Route calculée
         </li>

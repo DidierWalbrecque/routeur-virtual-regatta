@@ -19,6 +19,7 @@ test("checkpointFeatures numérote les portes restantes dans l'ordre de passage"
     group,
     id: 1,
     name: `Porte ${group}`,
+    display: "buoy",
     side,
     start: { latitude: 16, longitude: -61 - group / 10 },
     end: { latitude: 16.1, longitude: -61 - group / 10 },
@@ -54,9 +55,9 @@ test("gateRounding traduit le sens de passage en sens de contournement", async (
 test("gateMarks place un repère sur la marque de départ et sur la marque d'arrivée", () => {
   const marks = gateMarks({
     checkpoints: [
-      { group: 1, id: 7, name: "Biscay", side: "port", start: { latitude: 43, longitude: -9 }, end: { latitude: 42, longitude: -71 } },
-      { group: 2, id: 1, name: "Bouée", side: "stbd", start: { latitude: 10, longitude: 20 }, end: { latitude: 10, longitude: 20 } },
-      { group: 3, id: 2, name: "Agulhas", side: "port", start: { latitude: -34.8, longitude: 20 }, end: { latitude: -70.9, longitude: 20 } },
+      { group: 1, id: 7, name: "Biscay", display: "buoy", side: "port", start: { latitude: 43, longitude: -9 }, end: { latitude: 42, longitude: -71 } },
+      { group: 2, id: 1, name: "Bouée", display: "buoy", side: "stbd", start: { latitude: 10, longitude: 20 }, end: { latitude: 10, longitude: 20 } },
+      { group: 3, id: 2, name: "Agulhas", display: "buoy", side: "port", start: { latitude: -34.8, longitude: 20 }, end: { latitude: -70.9, longitude: 20 } },
     ],
     // La porte 1 est passée : Agulhas devient la deuxième porte à passer.
     gateGroupCounters: [true, false, false],
@@ -79,19 +80,28 @@ test("la marque d'arrivée d'une porte se contourne dans le sens inverse", async
   assert.equal(endMarkRounding("free"), "free");
 });
 
-test("les portes nommées « none » ne sont pas dessinées mais gardent la numérotation", () => {
+test("seules les bouées sont dessinées, numérotées entre elles", () => {
   const point = (latitude) => ({ latitude, longitude: 145 });
+  // Valeurs de `display` envoyées par le jeu (course 852) : none, buoy et gate.
   const checkpoints = [
-    { group: 1, id: 1, name: "gate", side: "stbd", start: point(-39), end: point(-40) },
-    { group: 2, id: 2, name: "none", side: "port", start: point(-38), end: point(-37) },
-    { group: 2, id: 3, name: "buoy", side: "port", start: point(-36), end: point(-36) },
+    { group: 1, id: 7, name: "Pointe de Barfleur", display: "none", side: "port", start: point(-39), end: point(-40) },
+    { group: 2, id: 13, name: "Fernando de Noronha", display: "buoy", side: "stbd", start: point(-38), end: point(-37) },
+    { group: 3, id: 4, name: "Côte du Guyana", display: "none", side: "port", start: point(-36), end: point(-35) },
+    { group: 4, id: 10, name: "Pointe des Salines", display: " Buoy ", side: "stbd", start: point(-34), end: point(-34) },
+    { group: 5, id: 5, name: "Arrivée Fort-de-France", display: "gate", side: "port", start: point(-33), end: point(-32) },
+    { group: 6, id: 6, name: "Sans type", side: "port", start: point(-31), end: point(-30) },
   ];
   assert.deepEqual(
     checkpointFeatures({ checkpoints }).map((feature) => [feature.properties.checkpoint, feature.properties.order]),
-    [["1.1", 1], ["2.3", 3]],
+    [["2.13", 1], ["4.10", 2]],
   );
   assert.deepEqual(
     gateMarks({ checkpoints }).map((mark) => [mark.checkpoint, mark.order, mark.end]),
-    [["1.1", 1, false], ["1.1", 1, true], ["2.3", 3, false]],
+    [["2.13", 1, false], ["2.13", 1, true], ["4.10", 2, false]],
+  );
+  // Une bouée passée laisse la suivante devenir la numéro 1.
+  assert.deepEqual(
+    gateMarks({ checkpoints, gateGroupCounters: [false, true] }).map((mark) => [mark.checkpoint, mark.order]),
+    [["4.10", 1]],
   );
 });
