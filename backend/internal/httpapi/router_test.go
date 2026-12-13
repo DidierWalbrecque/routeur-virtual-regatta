@@ -264,7 +264,7 @@ func TestCalculationProfiles(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !precise.IncludeIsochrones || precise.HeadingSpacing != 6 || precise.MaxCandidates != 2400 || precise.MaxDuration != 4*24*time.Hour {
+	if !precise.IncludeIsochrones || precise.HeadingSpacing != 6 || precise.MaxCandidates != 4000 || precise.MaxDuration != 4*24*time.Hour {
 		t.Fatalf("profil précis inattendu: %+v", precise)
 	}
 	if _, err := calculationProfileFor("unknown"); err == nil {

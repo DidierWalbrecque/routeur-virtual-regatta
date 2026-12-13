@@ -111,7 +111,7 @@ type calculationProfile struct {
 func calculationProfileFor(mode string) (calculationProfile, error) {
 	switch strings.ToLower(strings.TrimSpace(mode)) {
 	case "", "precise":
-		return calculationProfile{IsochroneStep: 10 * time.Minute, HeadingSpacing: 6, CellSize: 0.5, MaxCandidates: 2400, IncludeIsochrones: true, MaxDuration: 4 * 24 * time.Hour}, nil
+		return calculationProfile{IsochroneStep: 10 * time.Minute, HeadingSpacing: 6, CellSize: 0.5, MaxCandidates: 4000, IncludeIsochrones: true, MaxDuration: 4 * 24 * time.Hour}, nil
 	case "quick":
 		return calculationProfile{IsochroneStep: 15 * time.Minute, HeadingSpacing: 30, CellSize: 1, MaxCandidates: 1200, IncludeIsochrones: true, MaxDuration: 10 * 24 * time.Hour}, nil
 	default:
@@ -125,11 +125,11 @@ func adaptiveIsochroneDuration(distance navigation.NauticalMiles, requested time
 	}
 	const (
 		// Fraction de la vitesse max réellement tenue vers la marque, moyenne
-		// sur une vraie route (près compris). 0,6 était trop optimiste et
-		// coupait la recherche avant l'arrivée ; 0,4 ne raccourcit que les
-		// cibles nettement plus proches que le plafond. La boucle s'arrête de
+		// sur une vraie route (près et petit temps compris). 0,4 coupait encore
+		// la recherche avant l'arrivée : l'Ultim (43,6 nd max) ne fait que
+		// 13 nd de moyenne sur une route au petit temps. La boucle s'arrête de
 		// toute façon dès l'arrivée, donc une estimation plus large est sûre.
-		conservativeSpeedRatio = 0.4
+		conservativeSpeedRatio = 0.1
 		minimumBuffer          = 60 * time.Minute
 	)
 	estimated := time.Duration(float64(distance) / (float64(maxSpeed) * conservativeSpeedRatio) * float64(time.Hour))
@@ -817,6 +817,16 @@ func finalLegPoint(
 	}, boatPolar, owned)
 	described.Position = point.Position
 	described.Instant = point.Instant
+	// Le dernier bord est souvent plus court qu'un pas : l'arrivée est datée à
+	// la vitesse du bord, sans dépasser le pas (un bord face au vent, plus lent,
+	// serait louvoyé).
+	remaining, err := navigation.DistanceBetween(from, destination)
+	if speed := float64(step.BestSail.Speed); err == nil && speed > 0 {
+		leg := time.Duration(float64(remaining) / speed * float64(time.Hour))
+		if leg < stepDuration {
+			described.Instant = instant.Add(leg.Round(time.Second))
+		}
+	}
 	described.Terminal = true
 	return described
 }
