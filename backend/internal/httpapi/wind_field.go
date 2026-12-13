@@ -93,7 +93,7 @@ func windFieldHandler(response http.ResponseWriter, request *http.Request) {
 		writeJSONError(response, http.StatusServiceUnavailable, "aucune échéance GRIB disponible")
 		return
 	}
-	provider, err := loadWindFieldProvider(selected)
+	provider, err := loadWindFieldProvider(selected, weatherTransitionFor(files, status), used)
 	if err != nil {
 		writeJSONError(response, http.StatusInternalServerError, err.Error())
 		return
@@ -143,8 +143,14 @@ func windFieldFiles(files []string, instant time.Time) ([]string, time.Time) {
 }
 
 // loadWindFieldProvider charge les échéances demandées, en reprenant celles
-// déjà en mémoire pour un calcul de route.
-func loadWindFieldProvider(paths []string) (weather.WeatherProvider, error) {
+// déjà en mémoire pour un calcul de route. Autour d'une bascule, la carte montre
+// comme les calculs le vent appliqué par le jeu.
+func loadWindFieldProvider(selected []string, transition *weatherTransition, instant time.Time) (weather.WeatherProvider, error) {
+	blending := transition.affects(instant, instant)
+	paths := selected
+	if blending {
+		paths = append(append([]string(nil), selected...), transition.PreviousFiles...)
+	}
 	windFieldCache.Lock()
 	defer windFieldCache.Unlock()
 	requested := make(map[string]struct{}, len(paths))
@@ -178,6 +184,9 @@ func loadWindFieldProvider(paths []string) (weather.WeatherProvider, error) {
 		}
 		windFieldCache.grids[key] = cached
 		grids = append(grids, cached.grid)
+	}
+	if blending {
+		return transitionProvider(transition, grids, len(selected))
 	}
 	return weather.NewGRIB2WeatherProvider(grids...)
 }

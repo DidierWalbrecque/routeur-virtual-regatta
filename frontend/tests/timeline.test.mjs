@@ -13,6 +13,7 @@ import {
   maneuverMarks,
   positionAt,
   routeRange,
+  speedAt,
   stepIndexAt,
   windBands,
   windGradient,
@@ -71,6 +72,15 @@ test("legAt donne le pas parcouru depuis un point", () => {
   assert.equal(legAt(route, 2), route[3]);
   assert.equal(legAt(route, 3), route[3]);
   assert.equal(legAt([], 0), null);
+});
+
+test("speedAt donne la vitesse du pas en cours, rien à l'arrivée", () => {
+  const timed = route.map((point, index) => ({ ...point, speedKnots: index * 10 }));
+  assert.equal(speedAt(timed, 0), 10);
+  assert.equal(speedAt(timed, 2), 30);
+  assert.equal(speedAt(timed, 3), null);
+  assert.equal(speedAt(timed, -1), null);
+  assert.equal(speedAt(route, 0), null);
 });
 
 test("maneuverMarks place les manœuvres au début du pas qui les fait", () => {

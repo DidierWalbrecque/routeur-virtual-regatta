@@ -3,7 +3,7 @@ import type { GeoJSONSource, ImageSource, LngLatBounds, Map as MapLibreMap, MapM
 import "maplibre-gl/dist/maplibre-gl.css";
 import { approximateDistanceNM, circlePolygon, cutContourAtBreaks, forwardContour, isochroneDisplayInterval, isochroneIntervals, medianAdvanceNM, minZoomForWidth, splitContour, trimStalledContour } from "./lib/geo.ts";
 import type { Isochrone, Point, RouteResult } from "./lib/types.ts";
-import { checkpointFeatures, gateMarks, usableCheckpoints } from "./lib/vr.ts";
+import { checkpointFeatures, gateMarks } from "./lib/vr.ts";
 import { endMarkRounding, gateRingSvg, gateRounding, gateRoundingLabel } from "./lib/gate_marker.ts";
 import { draftFeatureCollection, zonesFeatureCollection, type Zone } from "./lib/zones.ts";
 import type { VrState } from "./lib/types.ts";
@@ -335,6 +335,8 @@ type Props = {
   windBarbs: boolean;
   /** Position du bateau à l'heure de la frise, ou null. */
   timelineBoat: Point | null;
+  /** Vitesse écrite à côté de ce bateau, vide pour ne rien écrire. */
+  timelineBoatLabel: string;
   /** Indice de l'isochrone atteinte à l'heure de la frise, ou -1. */
   timelineIsochrone: number;
   /** Positions lues dans le jeu (trajet réel du bateau), en mode jeu. */
@@ -347,7 +349,7 @@ type Props = {
 };
 
 export const MapView = forwardRef<MapViewHandle, Props>(function MapView(
-  { endpoints, raceStart, gameArrival, arrivalRadiusNM, frame, vrState, zones, highlight, draft, gpx, onDraftClick, showRoutePoints, windTime, windColors, windBarbs, timelineBoat, timelineIsochrone, liveTrack, focusedZoneId, insets, onError },
+  { endpoints, raceStart, gameArrival, arrivalRadiusNM, frame, vrState, zones, highlight, draft, gpx, onDraftClick, showRoutePoints, windTime, windColors, windBarbs, timelineBoat, timelineBoatLabel, timelineIsochrone, liveTrack, focusedZoneId, insets, onError },
   handle,
 ) {
   const container = useRef<HTMLDivElement>(null);
@@ -913,6 +915,21 @@ export const MapView = forwardRef<MapViewHandle, Props>(function MapView(
             "circle-stroke-width": 3,
           },
         });
+        // Vitesse du bateau (mode jeu), toujours visible.
+        map.addLayer({
+          id: "timeline-boat-speed",
+          type: "symbol",
+          source: "timeline-boat",
+          layout: {
+            "text-field": ["get", "label"],
+            "text-size": 14,
+            "text-offset": [1.3, 0],
+            "text-anchor": "left",
+            "text-allow-overlap": true,
+            "text-ignore-placement": true,
+          },
+          paint: { "text-color": "#ffd43b", "text-halo-color": "#101418", "text-halo-width": 2 },
+        });
 
         // Position choisie dans le tableau des détails : au-dessus de tout le reste.
         map.addSource("route-highlight", { type: "geojson", data: EMPTY as never });
@@ -1028,16 +1045,8 @@ export const MapView = forwardRef<MapViewHandle, Props>(function MapView(
       gameArrivalLat !== undefined &&
       gameArrivalLon !== undefined &&
       approximateDistanceNM(destination, { latitude: gameArrivalLat, longitude: gameArrivalLon }) < 0.1;
-    const onGateMark = usableCheckpoints(vrState).some(
-      (checkpoint) =>
-        checkpoint.start &&
-        Number.isFinite(Number(checkpoint.start.latitude)) &&
-        Number.isFinite(Number(checkpoint.start.longitude)) &&
-        approximateDistanceNM(destination, {
-          latitude: Number(checkpoint.start.latitude),
-          longitude: Number(checkpoint.start.longitude),
-        }) < 0.1,
-    );
+    // Seules les marques dessinées (pas les portes « none ») remplacent l'épingle.
+    const onGateMark = gateMarks(vrState).some((mark) => approximateDistanceNM(destination, mark.position) < 0.1);
     element.style.visibility = sameAsArrival || onGateMark ? "hidden" : "";
   }, [ready, destinationLat, destinationLon, gameArrivalLat, gameArrivalLon, vrState]);
 
@@ -1224,14 +1233,14 @@ export const MapView = forwardRef<MapViewHandle, Props>(function MapView(
             features: [
               {
                 type: "Feature",
-                properties: {},
+                properties: { label: timelineBoatLabel },
                 geometry: { type: "Point", coordinates: [timelineBoat.longitude, timelineBoat.latitude] },
               },
             ],
           }
         : EMPTY,
     );
-  }, [ready, timelineBoat]);
+  }, [ready, timelineBoat, timelineBoatLabel]);
 
   // Isochrone de l'heure de la frise, tracée comme les autres (face au but,
   // coupée là où elle traverserait une terre ou une zone).

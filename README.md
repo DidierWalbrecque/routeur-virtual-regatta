@@ -577,8 +577,8 @@ Les paramètres spécifiques au routage correspondent à :
 - `-stamina` : réserve initiale du bateau entre 0 et 100, par défaut 100 ;
 - `-maneuver-model` : modèle de manœuvres à utiliser, `off` par défaut ou
   `experimental-additive` pour activer les pénalités et la consommation ;
-- `-stamina-recovery-rate` : récupération pendant un pas sans virement,
-  empannage ni changement de voile, en points de stamina par heure ; valeur
+- `-stamina-recovery-rate` : récupération pendant chaque pas, manœuvre
+  comprise, en points de stamina par heure ; valeur
   expérimentale nulle par défaut et utilisable uniquement avec
   `experimental-additive` ;
 - `-current-heading` : cap actuellement suivi, de 0° inclus à 360° exclus ;

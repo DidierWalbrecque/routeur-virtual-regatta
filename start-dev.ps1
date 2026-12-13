@@ -48,7 +48,9 @@ $Services = @(
         Command = 'npm run dev -- --port 5173 --strictPort'
     },
     @{
-        Name = 'Relais Flask'; Port = 5000; Url = 'http://localhost:5000/'
+        # 127.0.0.1 et non localhost : Flask n'écoute qu'en IPv4, et localhost
+        # essaie d'abord ::1, ce qui fait dépasser les 2 s de Test-ServiceUp.
+        Name = 'Relais Flask'; Port = 5000; Url = 'http://127.0.0.1:5000/'
         Directory = $Root
         Command = '.venv-flask\Scripts\python.exe -m flask --app flaskapp.app run --host 127.0.0.1 --port 5000'
     }

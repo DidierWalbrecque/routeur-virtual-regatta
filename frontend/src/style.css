@@ -1594,7 +1594,10 @@ body {
 /* --- Épingles de la carte : lettre ou icône au centre ---------------------- */
 /* Pas de « position » ici : MapLibre place le repère en position absolue, et
    la remplacer décale les épingles les unes sous les autres. */
+/* Au-dessus des anneaux des portes, recréés après elles : sans cela, la porte
+   d'arrivée recouvre le drapeau de l'arrivée du jeu. */
 .map-pin {
+  z-index: 1;
   width: 28px;
   height: 40px;
   cursor: default;
