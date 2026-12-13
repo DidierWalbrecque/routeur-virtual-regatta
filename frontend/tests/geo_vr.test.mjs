@@ -36,9 +36,9 @@ test("les portes passées ou à terre ne sont pas utilisables", () => {
   const state = {
     gateGroupCounters: [true, false, false],
     checkpoints: [
-      { group: 1, id: 1, start: point, end: point },
-      { group: 2, id: 1, start: point, end: point },
-      { group: 3, id: 1, start: point, end: point, onLand: true },
+      { group: 1, id: 1, display: "buoy", start: point, end: point },
+      { group: 2, id: 1, display: "buoy", start: point, end: point },
+      { group: 3, id: 1, display: "buoy", start: point, end: point, onLand: true },
     ],
   };
   assert.deepEqual(usableCheckpoints(state).map((checkpoint) => checkpoint.group), [2]);
@@ -55,9 +55,9 @@ test("une porte nommée « none » par le jeu affiche son sens de passage", () =
   assert.equal(checkpointLabel({ group: 1, id: 1, name: "none", display: "Bouée de Marie-Galante", start: point, end: point }, 0), "P1.1 — Bouée de Marie-Galante");
   assert.equal(checkpointLabel({ group: 2, id: 1, name: "Cap Horn", rhumb: true, start: point, end: point }, 0), "P2.1 — Cap Horn");
 
-  // Le jeu ne montre pas les portes nommées « none » : la carte non plus.
-  assert.deepEqual(checkpointFeatures({ checkpoints: [{ group: 4, id: 4, name: " None ", side: "stbd", start: point, end: point }] }), []);
-  const [label] = checkpointFeatures({ checkpoints: [{ group: 4, id: 4, name: "buoy", side: "stbd", start: point, end: point }] });
+  // Le jeu ne montre pas les portes « none » : la carte non plus.
+  assert.deepEqual(checkpointFeatures({ checkpoints: [{ group: 4, id: 4, name: "Cap", display: "none", side: "stbd", start: point, end: point }] }), []);
+  const [label] = checkpointFeatures({ checkpoints: [{ group: 4, id: 4, name: "buoy", display: "buoy", side: "stbd", start: point, end: point }] });
   assert.equal(label.properties.name, "tribord");
   assert.equal(label.properties.label, "P4.4 — tribord");
 

@@ -8,6 +8,7 @@ import {
   checkpointKey,
   checkpointLabel,
   checkpointTitle,
+  isCheckpointShown,
 } from "./lib/vr.ts";
 
 export type FormState = {
@@ -209,7 +210,10 @@ export function RouteForm(props: Props) {
                     Choisir une porte ou l'arrivée du jeu…
                   </option>
                   {props.gameArrivalName && <option value="game-arrival">Arrivée officielle — {props.gameArrivalName}</option>}
+                  {/* Comme sur la carte, les portes que le jeu cache (« none ») ne sont
+                      pas proposées. L'indice d'origine garde la même clé partout. */}
                   {checkpoints.map((checkpoint, index) => {
+                    if (!isCheckpointShown(checkpoint)) return null;
                     const key = checkpointKey(checkpoint, index);
                     const cached = checkpointCache.get(key);
                     return (

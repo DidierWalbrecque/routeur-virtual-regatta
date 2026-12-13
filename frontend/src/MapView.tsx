@@ -3,7 +3,7 @@ import type { GeoJSONSource, ImageSource, LngLatBounds, Map as MapLibreMap, MapM
 import "maplibre-gl/dist/maplibre-gl.css";
 import { approximateDistanceNM, circlePolygon, cutContourAtBreaks, forwardContour, isochroneDisplayInterval, isochroneIntervals, medianAdvanceNM, minZoomForWidth, splitContour, trimStalledContour } from "./lib/geo.ts";
 import type { Isochrone, Point, RouteResult } from "./lib/types.ts";
-import { checkpointFeatures, gateMarks, usableCheckpoints } from "./lib/vr.ts";
+import { checkpointFeatures, gateMarks } from "./lib/vr.ts";
 import { endMarkRounding, gateRingSvg, gateRounding, gateRoundingLabel } from "./lib/gate_marker.ts";
 import { draftFeatureCollection, zonesFeatureCollection, type Zone } from "./lib/zones.ts";
 import type { VrState } from "./lib/types.ts";
@@ -1045,16 +1045,8 @@ export const MapView = forwardRef<MapViewHandle, Props>(function MapView(
       gameArrivalLat !== undefined &&
       gameArrivalLon !== undefined &&
       approximateDistanceNM(destination, { latitude: gameArrivalLat, longitude: gameArrivalLon }) < 0.1;
-    const onGateMark = usableCheckpoints(vrState).some(
-      (checkpoint) =>
-        checkpoint.start &&
-        Number.isFinite(Number(checkpoint.start.latitude)) &&
-        Number.isFinite(Number(checkpoint.start.longitude)) &&
-        approximateDistanceNM(destination, {
-          latitude: Number(checkpoint.start.latitude),
-          longitude: Number(checkpoint.start.longitude),
-        }) < 0.1,
-    );
+    // Seules les marques dessinées (pas les portes « none ») remplacent l'épingle.
+    const onGateMark = gateMarks(vrState).some((mark) => approximateDistanceNM(destination, mark.position) < 0.1);
     element.style.visibility = sameAsArrival || onGateMark ? "hidden" : "";
   }, [ready, destinationLat, destinationLon, gameArrivalLat, gameArrivalLon, vrState]);
 
