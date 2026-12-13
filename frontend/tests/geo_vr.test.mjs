@@ -55,7 +55,7 @@ test("une porte nommée « none » par le jeu affiche son sens de passage", () =
   assert.equal(checkpointLabel({ group: 1, id: 1, name: "none", display: "Bouée de Marie-Galante", start: point, end: point }, 0), "P1.1 — Bouée de Marie-Galante");
   assert.equal(checkpointLabel({ group: 2, id: 1, name: "Cap Horn", rhumb: true, start: point, end: point }, 0), "P2.1 — Cap Horn");
 
-  // Seules les bouées sont dessinées.
+  // Le jeu ne montre pas les portes « none » : la carte non plus.
   assert.deepEqual(checkpointFeatures({ checkpoints: [{ group: 4, id: 4, name: "Cap", display: "none", side: "stbd", start: point, end: point }] }), []);
   const [label] = checkpointFeatures({ checkpoints: [{ group: 4, id: 4, name: "buoy", display: "buoy", side: "stbd", start: point, end: point }] });
   assert.equal(label.properties.name, "tribord");

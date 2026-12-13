@@ -80,7 +80,7 @@ test("la marque d'arrivée d'une porte se contourne dans le sens inverse", async
   assert.equal(endMarkRounding("free"), "free");
 });
 
-test("seules les bouées sont dessinées, numérotées entre elles", () => {
+test("les portes « none » ne sont pas dessinées, les autres sont numérotées entre elles", () => {
   const point = (latitude) => ({ latitude, longitude: 145 });
   // Valeurs de `display` envoyées par le jeu (course 852) : none, buoy et gate.
   const checkpoints = [
@@ -93,15 +93,17 @@ test("seules les bouées sont dessinées, numérotées entre elles", () => {
   ];
   assert.deepEqual(
     checkpointFeatures({ checkpoints }).map((feature) => [feature.properties.checkpoint, feature.properties.order]),
-    [["2.13", 1], ["4.10", 2]],
+    [["2.13", 1], ["4.10", 2], ["5.5", 3], ["6.6", 4]],
   );
   assert.deepEqual(
     gateMarks({ checkpoints }).map((mark) => [mark.checkpoint, mark.order, mark.end]),
-    [["2.13", 1, false], ["2.13", 1, true], ["4.10", 2, false]],
+    [["2.13", 1, false], ["2.13", 1, true], ["4.10", 2, false], ["5.5", 3, false], ["5.5", 3, true], ["6.6", 4, false], ["6.6", 4, true]],
   );
-  // Une bouée passée laisse la suivante devenir la numéro 1.
+  // Une porte passée laisse la suivante dessinée devenir la numéro 1.
   assert.deepEqual(
-    gateMarks({ checkpoints, gateGroupCounters: [false, true] }).map((mark) => [mark.checkpoint, mark.order]),
-    [["4.10", 1]],
+    checkpointFeatures({ checkpoints, gateGroupCounters: [false, true] }).map((feature) => [feature.properties.checkpoint, feature.properties.order]),
+    [["4.10", 1], ["5.5", 2], ["6.6", 3]],
   );
+  // Écrit en majuscules ou avec des espaces, « none » reste caché.
+  assert.deepEqual(checkpointFeatures({ checkpoints: [{ ...checkpoints[0], display: " None " }] }), []);
 });

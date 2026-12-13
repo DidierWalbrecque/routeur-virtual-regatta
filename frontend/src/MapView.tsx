@@ -1032,7 +1032,7 @@ export const MapView = forwardRef<MapViewHandle, Props>(function MapView(
   }, [ready, gameArrivalLat, gameArrivalLon]);
 
   // Quand la destination du routage est l'arrivée du jeu ou la marque d'une
-  // bouée, une seule épingle suffit : le drapeau ou l'anneau de la bouée
+  // porte, une seule épingle suffit : le drapeau ou l'anneau de la porte
   // masque le « A ».
   const destinationLat = endpoints.destination.latitude;
   const destinationLon = endpoints.destination.longitude;
@@ -1045,7 +1045,7 @@ export const MapView = forwardRef<MapViewHandle, Props>(function MapView(
       gameArrivalLat !== undefined &&
       gameArrivalLon !== undefined &&
       approximateDistanceNM(destination, { latitude: gameArrivalLat, longitude: gameArrivalLon }) < 0.1;
-    // Seules les marques dessinées (bouées) remplacent l'épingle.
+    // Seules les marques dessinées (pas les portes « none ») remplacent l'épingle.
     const onGateMark = gateMarks(vrState).some((mark) => approximateDistanceNM(destination, mark.position) < 0.1);
     element.style.visibility = sameAsArrival || onGateMark ? "hidden" : "";
   }, [ready, destinationLat, destinationLon, gameArrivalLat, gameArrivalLon, vrState]);

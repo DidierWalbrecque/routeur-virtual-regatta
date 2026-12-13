@@ -33,18 +33,18 @@ export function usableCheckpoints(state: VrState | undefined): Checkpoint[] {
 }
 
 /**
- * Porte à dessiner sur la carte : seules les bouées (`display: "buoy"`) le
- * sont. Le jeu envoie aussi « none » (cap ou passage) et « gate » (ligne
- * d'arrivée, déjà marquée par son drapeau). Toutes restent imposées au calcul
- * de route, seul l'affichage les écarte.
+ * Porte à dessiner sur la carte : toutes sauf celles que le jeu ne montre pas
+ * (`display: "none"`, caps et passages). Les bouées (« buoy ») et les portes
+ * (« gate », comme l'arrivée) sont dessinées. Les portes cachées restent
+ * imposées au calcul de route, seul l'affichage les écarte.
  */
 export function isCheckpointShown(checkpoint: Checkpoint): boolean {
-  return String(checkpoint?.display ?? "").trim().toLowerCase() === "buoy";
+  return String(checkpoint?.display ?? "").trim().toLowerCase() !== "none";
 }
 
 /**
  * Portes restantes à dessiner, dans l'ordre de passage : leur rang donne le
- * numéro affiché (1 = prochaine bouée).
+ * numéro affiché (1 = prochaine porte dessinée).
  */
 function shownCheckpoints(state: VrState | undefined): Checkpoint[] {
   return usableCheckpoints(state).filter(isCheckpointShown);
@@ -91,9 +91,9 @@ export type MapFeature = {
 };
 
 /**
- * Bouées encore à passer, pour la carte : un point par bouée, sur sa marque de
- * départ, avec son nom, son sens de passage et son numéro d'ordre de passage
- * (1 = prochaine bouée). Les noms ne sont placés qu'à côté de la marque de
+ * Portes dessinées encore à passer, pour la carte : un point par porte, sur sa
+ * marque de départ, avec son nom, son sens de passage et son numéro d'ordre de
+ * passage (1 = prochaine porte dessinée). Les noms ne sont placés qu'à côté de la marque de
  * départ ; les repères des deux marques viennent de gateMarks.
  */
 export function checkpointFeatures(state: VrState | undefined): MapFeature[] {
@@ -144,7 +144,7 @@ function validMark(point: { latitude: number; longitude: number } | undefined): 
 }
 
 /**
- * Marques des bouées encore à passer : la marque de départ puis la marque
+ * Marques des portes dessinées encore à passer : la marque de départ puis la marque
  * d'arrivée de chaque porte, numérotées dans l'ordre de passage comme
  * checkpointFeatures. Une porte sans marque de départ valide est ignorée ; une
  * marque d'arrivée confondue avec celle de départ n'est pas répétée.
