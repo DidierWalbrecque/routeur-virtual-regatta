@@ -295,7 +295,9 @@ func runDepartureWindow(response http.ResponseWriter, request *http.Request, vrS
 		return
 	}
 
-	weatherFiles, _ := blendLatestGRIB(payload.WeatherFiles, gribWatcher.Status())
+	weatherStatus := gribWatcher.Status()
+	weatherFiles, _ := blendLatestGRIB(payload.WeatherFiles, weatherStatus)
+	transition := weatherTransitionFor(weatherFiles, weatherStatus)
 	coveredUntil, ok := gribCoverageEnd(weatherFiles)
 	if !ok {
 		writeJSONError(response, http.StatusBadRequest, "échéances GRIB illisibles")
@@ -360,7 +362,7 @@ func runDepartureWindow(response http.ResponseWriter, request *http.Request, vrS
 	for index, departure := range departures {
 		started := time.Now()
 		files := gribFilesForWindow(weatherFiles, departure, comparison+profile.IsochroneStep)
-		provider, _, err := loadWeatherProviderForRequest(files...)
+		provider, _, err := loadRouteWeather(files, transition, departure, departure.Add(comparison+profile.IsochroneStep))
 		if err != nil {
 			stream.fail(response, "chargement météo impossible: "+err.Error(), err)
 			return

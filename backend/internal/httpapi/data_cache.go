@@ -57,6 +57,16 @@ func cachedFileSignature(path string) (string, fileSignature, error) {
 }
 
 func loadCachedWeatherProvider(paths ...string) (weather.WeatherProvider, cacheLoadStats, error) {
+	grids, stats, err := loadCachedGrids(paths)
+	if err != nil {
+		return nil, stats, err
+	}
+	provider, err := weather.NewGRIB2WeatherProvider(grids...)
+	return provider, stats, err
+}
+
+// loadCachedGrids charge les grilles des fichiers, dans l'ordre demandé.
+func loadCachedGrids(paths []string) ([]weather.GRIB2WindGrid, cacheLoadStats, error) {
 	if len(paths) == 0 {
 		return nil, cacheLoadStats{}, fmt.Errorf("weather: au moins un fichier GRIB2 est requis")
 	}
@@ -98,8 +108,7 @@ func loadCachedWeatherProvider(paths ...string) (weather.WeatherProvider, cacheL
 		}
 		grids = append(grids, cached.grid)
 	}
-	provider, err := weather.NewGRIB2WeatherProvider(grids...)
-	return provider, stats, err
+	return grids, stats, nil
 }
 
 func loadCachedPolar(path string) (*polar.Polar, bool, error) {

@@ -388,9 +388,10 @@ func runPracticalHeadings(
 	if requestedStep := time.Duration(payload.StepMinutes * float64(time.Minute)); requestedStep > 0 {
 		weatherWindow += requestedStep
 	}
+	transition := weatherTransitionFor(weatherFiles, weatherStatus)
 	weatherFiles = gribFilesForWindow(weatherFiles, instant, weatherWindow)
 	weatherStarted := time.Now()
-	weatherProvider, weatherStats, err := loadWeatherProviderForRequest(weatherFiles...)
+	weatherProvider, weatherStats, err := loadRouteWeather(weatherFiles, transition, instant, instant.Add(weatherWindow))
 	weatherMilliseconds := elapsedMilliseconds(weatherStarted)
 	if err != nil {
 		log.Printf("[GRIB] chargement impossible (%d fichier(s)) : %v", len(weatherFiles), err)

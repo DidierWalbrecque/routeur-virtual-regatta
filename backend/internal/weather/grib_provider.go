@@ -99,30 +99,52 @@ func (provider *GRIB2WeatherProvider) WindAt(
 	position navigation.Position,
 	instant time.Time,
 ) (navigation.Wind, error) {
-	if provider == nil || len(provider.grids) == 0 {
+	u, v, err := provider.componentsAt(ctx, position, instant)
+	if err != nil {
+		return navigation.Wind{}, err
+	}
+
+	wind, err := navigation.WindFromComponents(u, v)
+	if err != nil {
 		return navigation.Wind{}, fmt.Errorf(
+			"weather: conversion du vent interpolé impossible: %w",
+			err,
+		)
+	}
+	return wind, nil
+}
+
+// componentsAt retourne les composantes U et V interpolées dans l'espace puis
+// dans le temps.
+func (provider *GRIB2WeatherProvider) componentsAt(
+	ctx context.Context,
+	position navigation.Position,
+	instant time.Time,
+) (navigation.WindComponent, navigation.WindComponent, error) {
+	if provider == nil || len(provider.grids) == 0 {
+		return 0, 0, fmt.Errorf(
 			"weather: fournisseur GRIB2 non initialisé",
 		)
 	}
 	if ctx == nil {
-		return navigation.Wind{}, fmt.Errorf(
+		return 0, 0, fmt.Errorf(
 			"weather: contexte de calcul requis",
 		)
 	}
 	if err := ctx.Err(); err != nil {
-		return navigation.Wind{}, fmt.Errorf(
+		return 0, 0, fmt.Errorf(
 			"weather: calcul du vent annulé: %w",
 			err,
 		)
 	}
 	if err := position.Validate(); err != nil {
-		return navigation.Wind{}, fmt.Errorf(
+		return 0, 0, fmt.Errorf(
 			"weather: position invalide: %w",
 			err,
 		)
 	}
 	if instant.IsZero() {
-		return navigation.Wind{}, fmt.Errorf(
+		return 0, 0, fmt.Errorf(
 			"weather: l'instant demandé ne doit pas être nul",
 		)
 	}
@@ -137,7 +159,7 @@ func (provider *GRIB2WeatherProvider) WindAt(
 		var err error
 		u, v, err = provider.grids[upper].componentsAtUnchecked(position)
 		if err != nil {
-			return navigation.Wind{}, fmt.Errorf(
+			return 0, 0, fmt.Errorf(
 				"weather: interpolation à l'échéance %s impossible: %w",
 				instant.Format(time.RFC3339),
 				err,
@@ -147,7 +169,7 @@ func (provider *GRIB2WeatherProvider) WindAt(
 		if upper == 0 || upper == len(provider.grids) {
 			first := provider.grids[0].ValidAt
 			last := provider.grids[len(provider.grids)-1].ValidAt
-			return navigation.Wind{}, fmt.Errorf(
+			return 0, 0, fmt.Errorf(
 				"weather: instant %s hors de la période couverte [%s, %s]",
 				instant.Format(time.RFC3339),
 				first.Format(time.RFC3339),
@@ -161,14 +183,14 @@ func (provider *GRIB2WeatherProvider) WindAt(
 
 		beforeU, beforeV, err := before.componentsAtUnchecked(position)
 		if err != nil {
-			return navigation.Wind{}, fmt.Errorf(
+			return 0, 0, fmt.Errorf(
 				"weather: interpolation à l'échéance %s impossible: %w",
 				before.ValidAt.Format(time.RFC3339),
 				err,
 			)
 		}
 		if err := ctx.Err(); err != nil {
-			return navigation.Wind{}, fmt.Errorf(
+			return 0, 0, fmt.Errorf(
 				"weather: calcul du vent annulé: %w",
 				err,
 			)
@@ -176,7 +198,7 @@ func (provider *GRIB2WeatherProvider) WindAt(
 
 		afterU, afterV, err := after.componentsAtUnchecked(position)
 		if err != nil {
-			return navigation.Wind{}, fmt.Errorf(
+			return 0, 0, fmt.Errorf(
 				"weather: interpolation à l'échéance %s impossible: %w",
 				after.ValidAt.Format(time.RFC3339),
 				err,
@@ -199,18 +221,11 @@ func (provider *GRIB2WeatherProvider) WindAt(
 	}
 
 	if err := ctx.Err(); err != nil {
-		return navigation.Wind{}, fmt.Errorf(
+		return 0, 0, fmt.Errorf(
 			"weather: calcul du vent annulé: %w",
 			err,
 		)
 	}
 
-	wind, err := navigation.WindFromComponents(u, v)
-	if err != nil {
-		return navigation.Wind{}, fmt.Errorf(
-			"weather: conversion du vent interpolé impossible: %w",
-			err,
-		)
-	}
-	return wind, nil
+	return u, v, nil
 }
