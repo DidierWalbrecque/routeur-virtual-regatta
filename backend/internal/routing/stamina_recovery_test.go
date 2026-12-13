@@ -26,7 +26,7 @@ func TestNextStaminaForStepRecoversDuringCalmStep(t *testing.T) {
 	}
 }
 
-func TestNextStaminaForStepDoesNotRecoverDuringConsumingManeuver(t *testing.T) {
+func TestNextStaminaForStepRecoversDuringConsumingManeuver(t *testing.T) {
 	transition := &simulation.TransitionEvaluation{
 		TotalConsumption: 10,
 		NextStamina:      simulation.StaminaState{Level: 30},
@@ -42,8 +42,36 @@ func TestNextStaminaForStepDoesNotRecoverDuringConsumingManeuver(t *testing.T) {
 	if err != nil {
 		t.Fatalf("calcul refusé: %v", err)
 	}
-	if got.Level != 30 {
-		t.Errorf("stamina = %.3f, attendue 30", got.Level)
+	if math.Abs(float64(got.Level-36)) > 1e-12 {
+		t.Errorf("stamina = %.3f, attendue 36 (40 - 10 + 6)", got.Level)
+	}
+}
+
+func TestNextStaminaForStepBoundsTheManeuverBalance(t *testing.T) {
+	for _, test := range []struct {
+		name          string
+		initial, cost simulation.StaminaLevel
+		rules         *simulation.StaminaRecoveryRules
+		next, want    simulation.StaminaLevel
+	}{
+		{"réserve épuisée", 4, 20, &simulation.StaminaRecoveryRules{PointsPerHour: 12}, 0, 0},
+		{"réserve pleine", 100, 2, &simulation.StaminaRecoveryRules{PointsPerHour: 12}, 98, 100},
+		{"récupération inconnue", 40, 10, nil, 30, 30},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			got, err := nextStaminaForStep(
+				simulation.StaminaState{Level: test.initial},
+				&simulation.ManeuverState{Kind: simulation.ManeuverTack},
+				&simulation.TransitionEvaluation{TotalConsumption: test.cost, NextStamina: simulation.StaminaState{Level: test.next}},
+				30*time.Minute, 10, test.rules,
+			)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if math.Abs(float64(got.Level-test.want)) > 1e-12 {
+				t.Errorf("stamina = %.3f, attendue %.3f", got.Level, test.want)
+			}
+		})
 	}
 }
 
