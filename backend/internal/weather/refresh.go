@@ -93,6 +93,8 @@ func RefreshLatestGFS(ctx context.Context, downloader GFSDownloader, options GFS
 
 // RemoveOldGFSFiles removes recognized GRIB files belonging to older runs.
 // Runs more recent than current (possibly still being published) are kept.
+// The forecasts of the previous run still needed by the game's run transition
+// (see RunTransition) are kept too.
 // Files are removed only after a complete run has been downloaded successfully.
 func RemoveOldGFSFiles(outputDirectory string, current GFSForecastRequest) ([]string, error) {
 	if strings.TrimSpace(outputDirectory) == "" {
@@ -106,13 +108,21 @@ func RemoveOldGFSFiles(outputDirectory string, current GFSForecastRequest) ([]st
 		return nil, fmt.Errorf("lecture du dossier %q impossible: %w", outputDirectory, err)
 	}
 	currentKey := current.Date.Format(gfsDateLayout) + fmt.Sprintf("%02d", current.Cycle)
+	transition, err := RunTransitionFor(current)
+	if err != nil {
+		return nil, err
+	}
+	kept := map[string]bool{}
+	for _, request := range transition.PreviousRequests() {
+		kept[request.LocalFileName()] = true
+	}
 	removed := make([]string, 0)
 	for _, entry := range entries {
 		if !entry.Type().IsRegular() {
 			continue
 		}
 		runKey, ok := gfsRunKey(entry.Name())
-		if !ok || runKey >= currentKey {
+		if !ok || runKey >= currentKey || kept[entry.Name()] {
 			continue
 		}
 		path := filepath.Join(outputDirectory, entry.Name())

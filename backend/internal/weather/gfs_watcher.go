@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log"
 	"os"
 	"path/filepath"
 	"sort"
@@ -140,6 +141,7 @@ func (watcher *GFSWatcher) Tick(ctx context.Context) (GFSWatcherStatus, []string
 	watcher.mu.Unlock()
 
 	removed, err := watcher.passage(ctx, hours)
+	watcher.keepPreviousRun(ctx)
 
 	watcher.mu.Lock()
 	watcher.busy = false
@@ -224,6 +226,32 @@ func (watcher *GFSWatcher) passage(ctx context.Context, hours []int) ([]string, 
 	}
 	watcher.active = GFSRefreshResult{Run: completed.Run, Files: completeRun, RemovedFiles: removed}
 	return removed, nil
+}
+
+// keepPreviousRun télécharge les échéances du run précédent que le jeu utilise
+// encore (voir RunTransition), si elles manquent : PC éteint pendant ce run ou
+// fichiers déjà supprimés. Un échec n'empêche rien : il sera retenté au passage
+// suivant, et le run récent sert seul en attendant.
+func (watcher *GFSWatcher) keepPreviousRun(ctx context.Context) {
+	watcher.mu.Lock()
+	run := watcher.active.Run
+	if watcher.hasTarget && watcher.target.Downloaded > 0 && gfsRunKeyOf(watcher.target.Run) > gfsRunKeyOf(run) {
+		run = watcher.target.Run
+	}
+	watcher.mu.Unlock()
+	transition, err := RunTransitionFor(run)
+	if err != nil || !watcher.now().Before(transition.End) {
+		return
+	}
+	for _, request := range transition.PreviousRequests() {
+		if _, err := watcher.downloader.Download(ctx, request, watcher.directory); err != nil {
+			if ctx.Err() == nil {
+				log.Printf("[GRIB] run précédent %s f%03d indisponible pour la bascule : %v",
+					gfsRunKeyOf(request), request.ForecastHour, err)
+			}
+			return
+		}
+	}
 }
 
 // dropActiveIfMissing oublie le run actif si un de ses fichiers a disparu du

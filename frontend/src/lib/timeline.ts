@@ -95,6 +95,15 @@ export function legAt(route: RoutePoint[], index: number): RoutePoint | null {
   return route[index + 1] ?? route[index] ?? null;
 }
 
+/**
+ * Vitesse (nœuds) du pas parcouru à partir du point `index`. Null avant la
+ * route, à l'arrivée, ou quand le backend ne la donne pas.
+ */
+export function speedAt(route: RoutePoint[], index: number): number | null {
+  const speed = index < 0 ? undefined : route[index + 1]?.speedKnots;
+  return speed !== undefined && Number.isFinite(speed) ? speed : null;
+}
+
 /** Repère d'une manœuvre sur la frise, au début du pas qui la fait. */
 export type TimelineMark = { index: number; fraction: number; maneuver: string; time: number };
 
