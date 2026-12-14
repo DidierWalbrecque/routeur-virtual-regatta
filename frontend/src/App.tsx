@@ -11,6 +11,7 @@ import { Timeline, type TimelineReadout } from "./Timeline.tsx";
 import { WeatherRunCard } from "./WeatherRunCard.tsx";
 import { ZonesPanel } from "./ZonesPanel.tsx";
 import { formatLocalDateTime, formatVirtualRegattaPosition, parseLocalDate, parseVirtualRegattaPosition } from "./lib/geo.ts";
+import { departureInstant } from "./lib/departure_time.ts";
 import { formatDuration, GRIB_FORECAST_HOURS, horizonAllowedIn, horizonMinutes, HORIZON_OPTIONS, MAX_MINUTES_BY_MODE } from "./lib/horizon.ts";
 import { readSSEStream } from "./lib/route_stream.ts";
 import { DeparturePanel, useDepartureWindow, type DepartureWindowHandlers } from "./DeparturePanel.tsx";
@@ -124,7 +125,7 @@ function initialForm(): FormState {
 }
 
 // Réglages du formulaire mémorisés d'une session à l'autre (sauf l'heure de
-// départ, toujours réinitialisée à « maintenant »).
+// départ, qui suit « maintenant » tant qu'elle n'est pas choisie).
 const FORM_STORAGE_KEY = "routeur-form";
 // Dernier départ de course appliqué au formulaire : un rechargement de la page
 // n'écrase pas un départ saisi à la main pendant la même course.
@@ -486,6 +487,22 @@ export function App() {
     setForm((previous) => ({ ...previous, [field]: value }));
   }, []);
 
+  // Heure de départ saisie ou retenue dans le panneau Départ : elle n'est plus
+  // remplacée par l'heure actuelle.
+  const instantChosen = useRef(false);
+  const chooseField = useCallback(<K extends keyof FormState>(field: K, value: FormState[K]) => {
+    if (field === "instant") instantChosen.current = true;
+    setField(field, value);
+  }, [setField]);
+  const refreshInstant = () => {
+    const instant = departureInstant(form.instant, instantChosen.current, form.positionSource === "vr", new Date());
+    if (instant !== form.instant) {
+      instantChosen.current = false;
+      setField("instant", instant);
+    }
+    return instant;
+  };
+
   // Mémorise les réglages (la Set d'équipements est sérialisée en tableau).
   useEffect(() => {
     try {
@@ -740,7 +757,10 @@ export function App() {
   }, [formOpen, zonesOpen, refreshVrState]);
 
   useEffect(() => {
-    if (formOpen) startInput.current?.focus();
+    if (!formOpen) return;
+    refreshInstant();
+    startInput.current?.focus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [formOpen]);
 
   // --- Actualisation des GRIB (ne touche pas à l'heure de départ) ---
@@ -917,7 +937,7 @@ export function App() {
       `[GRIB] ${gribFiles.length} fichier(s) envoyé(s) au calcul : ${gribFiles[0]?.split(/[\\/]/).pop() ?? "aucun"} → ${gribFiles[gribFiles.length - 1]?.split(/[\\/]/).pop() ?? "aucun"}`,
     );
     try {
-      const instant = parseLocalDate(overrides.instant ?? form.instant);
+      const instant = parseLocalDate(overrides.instant ?? refreshInstant());
       if (!gribModel) throw new Error("Run GRIB invalide : actualisez les GRIB.");
       const horizon = horizonMinutes(
         form.horizon,
@@ -1172,6 +1192,7 @@ export function App() {
     const position = formatVirtualRegattaPosition(vrState?.position);
     if (!position) return;
     const instant = formatLocalDateTime(new Date());
+    instantChosen.current = false;
     setForm((previous) => ({ ...previous, instant }));
     console.info(`[JEU] Recalcul depuis la position du jeu : ${position}`);
     void submit({ instant, start: position });
@@ -1487,7 +1508,7 @@ export function App() {
                 }
                 error={formError}
                 submitting={calculating}
-                onField={setField}
+                onField={chooseField}
                 onStart={onStart}
                 onDestination={onDestination}
                 onCheckpoint={onCheckpoint}
@@ -1523,7 +1544,7 @@ export function App() {
                 onClose={closePanel}
                 onUse={(departure, owned) => {
                   // La route se calcule avec le même bateau que la comparaison.
-                  setField("instant", formatLocalDateTime(departure));
+                  chooseField("instant", formatLocalDateTime(departure));
                   setField("equipment", new Set(owned));
                   console.info(`[DÉPART] Départ retenu : ${departure.toISOString()}, options : ${owned.join(", ") || "aucune"}`);
                   openForm();
